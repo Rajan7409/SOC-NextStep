@@ -1,0 +1,170 @@
+2026-12-24 08:30:42 INFO [SRV-APP-01] System=HealthCheck Status=OK CPU=18% RAM=54%
+2026-12-24 08:31:56 INFO [WS-MKT-03] Process=brave.exe User=m.gupta Action=NetworkConnect Dest=40.97.128.10:443
+2026-12-24 08:33:17 INFO [FW-EDGE-01] System=HealthCheck Status=OK CPU=18% RAM=35%
+2026-12-24 08:34:31 INFO [DC-01] EventID=4624 User=a.patel SourceIP=10.10.20.14 LogonType=2 Status=Success
+2026-12-24 08:35:24 INFO [WS-IT-01] Process=OUTLOOK.EXE User=a.patel Action=NetworkConnect Dest=52.113.194.132:443
+2026-12-24 08:36:30 INFO [DNS-01] Query=cloudflare.com Client=10.10.20.51 Response=1.1.1.1
+2026-12-24 08:37:21 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.51 DstIP=1.1.1.1 DstPort=443 Proto=TCP
+2026-12-24 08:38:43 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 08:39:22 INFO [DC-01] EventID=4624 User=s.mehta SourceIP=10.10.20.51 LogonType=2 Status=Success
+2026-12-24 08:40:32 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=142.250.193.46 DstPort=443 Proto=TCP
+2026-12-24 08:41:36 INFO [DC-01] EventID=4634 User=p.verma SourceIP=10.10.20.22 Action=Logoff
+2026-12-24 08:42:05 WARN [SRV-LIN-03] sshd[5101]: Failed password for root from 203.0.113.55 port 51204 ssh2
+2026-12-24 08:42:11 WARN [SRV-LIN-03] sshd[5104]: Failed password for root from 203.0.113.55 port 51218 ssh2
+2026-12-24 08:42:18 WARN [SRV-LIN-03] sshd[5109]: Failed password for admin from 203.0.113.55 port 51233 ssh2
+2026-12-24 08:42:25 WARN [SRV-LIN-03] sshd[5112]: Failed password for ubuntu from 203.0.113.55 port 51249 ssh2
+2026-12-24 08:42:33 WARN [SRV-LIN-03] sshd[5117]: Failed password for postgres from 203.0.113.55 port 51260 ssh2
+2026-12-24 08:42:41 WARN [SRV-LIN-03] sshd[5122]: Failed password for root from 203.0.113.55 port 51277 ssh2
+2026-12-24 08:42:56 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=140.82.121.4 DstPort=443 Proto=TCP
+2026-12-24 08:43:12 INFO [FW-EDGE-01] Action=Drop SrcIP=203.0.113.55 DstIP=10.10.30.10 DstPort=22 Proto=TCP Reason=Fail2Ban_AutoBlock
+2026-12-24 08:44:16 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.51 DstIP=1.1.1.1 DstPort=443 Proto=TCP
+2026-12-24 08:45:18 INFO [WS-IT-01] Process=brave.exe User=a.patel Action=NetworkConnect Dest=40.97.128.10:443
+2026-12-24 08:46:24 INFO [WS-IT-01] Process=brave.exe User=a.patel Action=NetworkConnect Dest=40.97.128.10:443
+2026-12-24 08:47:30 INFO [DC-01] System=HealthCheck Status=OK CPU=24% RAM=53%
+2026-12-24 08:48:35 INFO [SRV-APP-01] System=HealthCheck Status=OK CPU=29% RAM=42%
+2026-12-24 08:49:59 INFO [DC-01] EventID=4624 User=p.verma SourceIP=10.10.20.22 LogonType=2 Status=Success
+2026-12-24 08:50:15 INFO [WS-MKT-03] Process=WINWORD.EXE User=m.gupta SourceIP=10.10.20.72 Action=FileClose File=Q4_Brand_Deck.docx
+2026-12-24 08:51:19 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 08:52:00 INFO [WS-MKT-03] Process=code.exe User=m.gupta Action=NetworkConnect Dest=20.112.250.133:443
+2026-12-24 08:53:05 INFO [DC-01] EventID=4624 User=p.verma SourceIP=10.10.20.22 LogonType=2 Status=Success
+2026-12-24 08:54:20 INFO [DC-01] EventID=4634 User=k.singh SourceIP=10.10.20.63 Action=Logoff
+2026-12-24 08:55:25 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=40.97.128.10 DstPort=443 Proto=TCP
+2026-12-24 08:56:25 INFO [FW-EDGE-01] System=HealthCheck Status=OK CPU=23% RAM=48%
+2026-12-24 08:57:12 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.51 DstIP=140.82.121.4 DstPort=443 Proto=TCP
+2026-12-24 08:57:49 INFO [DC-01] EventID=4634 User=p.verma SourceIP=10.10.20.22 Action=Logoff
+2026-12-24 08:59:02 INFO [FW-EDGE-01] System=HealthCheck Status=OK CPU=22% RAM=41%
+2026-12-24 08:59:53 INFO [WS-SALES-12] Process=brave.exe User=k.singh Action=NetworkConnect Dest=1.1.1.1:443
+2026-12-24 09:00:55 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 09:01:32 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.51 DstIP=1.1.1.1 DstPort=443 Proto=TCP
+2026-12-24 09:02:13 INFO [DC-01] EventID=4634 User=k.singh SourceIP=10.10.20.63 Action=Logoff
+2026-12-24 09:03:33 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=1.1.1.1 DstPort=443 Proto=TCP
+2026-12-24 09:04:19 INFO [DC-01] EventID=4634 User=k.singh SourceIP=10.10.20.63 Action=Logoff
+2026-12-24 09:05:24 INFO [DC-01] EventID=4634 User=a.patel SourceIP=10.10.20.14 Action=Logoff
+2026-12-24 09:06:16 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.63 DstIP=140.82.121.4 DstPort=443 Proto=TCP
+2026-12-24 09:07:03 INFO [DNS-01] Query=cloudflare.com Client=10.10.20.63 Response=1.1.1.1
+2026-12-24 09:07:38 INFO [DC-01] EventID=4624 User=a.patel SourceIP=10.10.20.14 LogonType=2 Status=Success
+2026-12-24 09:08:41 INFO [SRV-APP-01] System=HealthCheck Status=OK CPU=30% RAM=41%
+2026-12-24 09:09:31 INFO [SRV-APP-01] System=HealthCheck Status=OK CPU=28% RAM=43%
+2026-12-24 09:10:48 INFO [DNS-01] Query=github.com Client=10.10.20.51 Response=140.82.121.4
+2026-12-24 09:11:43 INFO [FW-EDGE-01] System=HealthCheck Status=OK CPU=33% RAM=58%
+2026-12-24 09:12:04 WARN [DC-01] EventID=4625 User=admin SourceIP=198.51.100.88 Reason=BadPassword
+2026-12-24 09:12:09 WARN [DC-01] EventID=4625 User=admin SourceIP=198.51.100.88 Reason=BadPassword
+2026-12-24 09:12:15 WARN [DC-01] EventID=4625 User=r.sharma SourceIP=198.51.100.88 Reason=BadPassword
+2026-12-24 09:12:21 WARN [DC-01] EventID=4625 User=r.sharma SourceIP=198.51.100.88 Reason=BadPassword
+2026-12-24 09:12:26 INFO [DNS-01] Query=cloudflare.com Client=10.10.20.72 Response=1.1.1.1
+2026-12-24 09:12:27 WARN [DC-01] EventID=4625 User=r.sharma SourceIP=198.51.100.88 Reason=BadPassword
+2026-12-24 09:12:44 ALERT [WS-FIN-04] EventID=4624 User=r.sharma SourceIP=198.51.100.88 LogonType=10 Status=Success
+2026-12-24 09:13:38 INFO [DC-01] System=HealthCheck Status=OK CPU=13% RAM=48%
+2026-12-24 09:14:10 INFO [WS-FIN-04] EventID=4688 User=r.sharma SourceIP=10.10.20.45 Process=whoami.exe Parent=cmd.exe
+2026-12-24 09:14:35 INFO [WS-FIN-04] EventID=4688 User=r.sharma SourceIP=10.10.20.45 Process=net.exe Args="user /domain" Parent=cmd.exe
+2026-12-24 09:14:55 INFO [DNS-01] Query=office365.com Client=10.10.20.22 Response=40.97.128.10
+2026-12-24 09:15:02 INFO [WS-FIN-04] EventID=4688 User=r.sharma SourceIP=10.10.20.45 Process=nltest.exe Args="/domain_trusts" Parent=cmd.exe
+2026-12-24 09:15:49 INFO [WS-MKT-03] Process=code.exe User=m.gupta Action=NetworkConnect Dest=20.112.250.133:443
+2026-12-24 09:16:28 ALERT [WS-FIN-04] User=r.sharma SourceIP=10.10.20.45 Process=powershell.exe -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkALgBEAG8AdwBuAGwAbwBhAGQAUwB0AHIAaQBuAGcAKAAnAGgAdAB0AHAAOgAvAC8AMQA5ADgALgA1ADEALgAxADAAMAAuADgAOAAvAHAAYQB5AGwAbwBhAGQALgBwAHMAMQAnACkA
+2026-12-24 09:16:40 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.45 DstIP=198.51.100.88 DstPort=443 Proto=TCP
+2026-12-24 09:16:57 INFO [WS-DEV-02] Process=OUTLOOK.EXE User=p.verma Action=NetworkConnect Dest=140.82.121.4:443
+2026-12-24 09:17:05 INFO [WS-FIN-04] SysmonID=11 User=r.sharma SourceIP=10.10.20.45 FileCreated=C:\Users\Public\svchost_upd.exe
+2026-12-24 09:17:42 ALERT [WS-FIN-04] EventID=13 User=r.sharma SourceIP=10.10.20.45 RegKey=HKCU\Software\Microsoft\Windows\CurrentVersion\Run Value=WinSyncUpdater Path=C:\Users\Public\svchost_upd.exe
+2026-12-24 09:17:56 INFO [DC-01] EventID=4624 User=a.patel SourceIP=10.10.20.14 LogonType=2 Status=Success
+2026-12-24 09:18:53 INFO [DC-01] EventID=4624 User=s.mehta SourceIP=10.10.20.51 LogonType=2 Status=Success
+2026-12-24 09:19:29 INFO [WS-MKT-03] Process=Teams.exe User=m.gupta Action=NetworkConnect Dest=52.113.194.132:443
+2026-12-24 09:20:15 ALERT [WS-FIN-04] SysmonID=10 User=r.sharma SourceIP=10.10.20.45 SourceImage=C:\Users\Public\svchost_upd.exe TargetImage=C:\Windows\System32\lsass.exe GrantedAccess=0x1010
+2026-12-24 09:20:23 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.63 DstIP=140.82.121.4 DstPort=443 Proto=TCP
+2026-12-24 09:21:29 INFO [SRV-LIN-03] System=HealthCheck Status=OK CPU=15% RAM=53%
+2026-12-24 09:22:30 INFO [SRV-APP-01] EventID=4624 User=svc_backup SourceIP=10.10.20.45 LogonType=3 AuthenticationPackage=NTLM Status=Success
+2026-12-24 09:22:37 INFO [WS-DEV-02] Process=brave.exe User=p.verma Action=NetworkConnect Dest=142.250.193.46:443
+2026-12-24 09:23:12 INFO [SRV-APP-01] EventID=5140 User=svc_backup SourceIP=10.10.20.45 ShareName=\\*\ADMIN$
+2026-12-24 09:23:40 ALERT [SRV-APP-01] EventID=7045 User=svc_backup SourceIP=10.10.20.45 ServiceInstalled=PSEXESVC Path=\\10.10.20.45\ADMIN$\PSEXESVC.exe
+2026-12-24 09:23:41 INFO [DNS-01] Query=teams.microsoft.com Client=10.10.20.72 Response=52.113.194.132
+2026-12-24 09:25:01 INFO [FW-EDGE-01] System=HealthCheck Status=OK CPU=12% RAM=41%
+2026-12-24 09:26:12 ALERT [DC-01] EventID=4624 User=svc_backup SourceIP=10.10.20.45 LogonType=10 RDP=True Status=Success
+2026-12-24 09:26:17 INFO [DC-01] EventID=4624 User=p.verma SourceIP=10.10.20.22 LogonType=2 Status=Success
+2026-12-24 09:27:33 INFO [DC-01] EventID=4624 User=m.gupta SourceIP=10.10.20.72 LogonType=2 Status=Success
+2026-12-24 09:27:45 ALERT [DC-01] EventID=4720 SubjectUser=svc_backup TargetUser=support_temp SourceIP=10.10.20.45 Action=AccountCreated
+2026-12-24 09:28:05 ALERT [DC-01] EventID=4732 SubjectUser=svc_backup TargetUser=support_temp GroupName=Administrators SourceIP=10.10.20.45 Action=MemberAdded
+2026-12-24 09:28:36 INFO [WS-DEV-02] Process=AcroRd32.exe User=p.verma Action=NetworkConnect Dest=52.113.194.132:443
+2026-12-24 09:28:50 ALERT [DC-01] EventID=4698 User=svc_backup SourceIP=10.10.20.45 TaskName=\WindowsHealthSync Action=TaskCreated Command="powershell.exe -w hidden -f C:\Users\Public\beacon.ps1"
+2026-12-24 09:29:12 INFO [DC-01] EventID=4634 User=p.verma SourceIP=10.10.20.22 Action=Logoff
+2026-12-24 09:30:18 WARN [DC-01] EventID=4688 User=svc_backup SourceIP=10.10.20.45 Process=7z.exe Args="a C:\Temp\Finance_DB_2026.7z C:\Shares\Finance\*"
+2026-12-24 09:30:20 INFO [SRV-LIN-03] System=HealthCheck Status=OK CPU=16% RAM=56%
+2026-12-24 09:31:06 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.63 DstIP=1.1.1.1 DstPort=443 Proto=TCP
+2026-12-24 09:32:15 INFO [DC-01] EventID=4624 User=k.singh SourceIP=10.10.20.63 LogonType=2 Status=Success
+2026-12-24 09:33:14 INFO [DNS-01] Query=google.com Client=10.10.20.51 Response=142.250.193.46
+2026-12-24 09:34:00 INFO [WS-OPS-07] Process=code.exe User=s.mehta Action=NetworkConnect Dest=1.1.1.1:443
+2026-12-24 09:34:53 INFO [DNS-01] Query=google.com Client=10.10.20.63 Response=142.250.193.46
+2026-12-24 09:36:01 INFO [WS-SALES-12] Process=OUTLOOK.EXE User=k.singh Action=NetworkConnect Dest=40.97.128.10:443
+2026-12-24 09:37:26 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=140.82.121.4 DstPort=443 Proto=TCP
+2026-12-24 09:38:14 INFO [DC-01] EventID=4624 User=p.verma SourceIP=10.10.20.22 LogonType=2 Status=Success
+2026-12-24 09:38:54 INFO [DC-01] EventID=4634 User=k.singh SourceIP=10.10.20.63 Action=Logoff
+2026-12-24 09:39:50 INFO [SRV-LIN-03] System=HealthCheck Status=OK CPU=11% RAM=46%
+2026-12-24 09:40:35 INFO [SRV-LIN-03] System=HealthCheck Status=OK CPU=14% RAM=54%
+2026-12-24 09:41:55 INFO [SRV-LIN-03] System=HealthCheck Status=OK CPU=29% RAM=44%
+2026-12-24 09:43:06 INFO [DC-01] EventID=4634 User=s.mehta SourceIP=10.10.20.51 Action=Logoff
+2026-12-24 09:44:16 INFO [DC-01] EventID=4624 User=p.verma SourceIP=10.10.20.22 LogonType=2 Status=Success
+2026-12-24 09:45:41 INFO [DC-01] EventID=4624 User=s.mehta SourceIP=10.10.20.51 LogonType=2 Status=Success
+2026-12-24 09:46:43 INFO [DC-01] EventID=4624 User=p.verma SourceIP=10.10.20.22 LogonType=2 Status=Success
+2026-12-24 09:48:01 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.14 DstIP=52.113.194.132 DstPort=443 Proto=TCP
+2026-12-24 09:48:22 INFO [WS-SALES-12] Process=EXCEL.EXE User=k.singh SourceIP=10.10.20.63 Action=FileSave File=Regional_Targets_2026.xlsx
+2026-12-24 09:48:47 INFO [DC-01] System=HealthCheck Status=OK CPU=19% RAM=53%
+2026-12-24 09:49:26 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.51 DstIP=20.112.250.133 DstPort=443 Proto=TCP
+2026-12-24 09:50:17 INFO [DC-01] EventID=4624 User=s.mehta SourceIP=10.10.20.51 LogonType=2 Status=Success
+2026-12-24 09:50:52 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.63 DstIP=1.1.1.1 DstPort=443 Proto=TCP
+2026-12-24 09:51:27 INFO [DC-01] EventID=4624 User=a.patel SourceIP=10.10.20.14 LogonType=2 Status=Success
+2026-12-24 09:52:17 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.14 DstIP=140.82.121.4 DstPort=443 Proto=TCP
+2026-12-24 09:52:58 INFO [DC-01] System=HealthCheck Status=OK CPU=21% RAM=49%
+2026-12-24 09:54:11 INFO [DC-01] EventID=4624 User=m.gupta SourceIP=10.10.20.72 LogonType=2 Status=Success
+2026-12-24 09:55:11 INFO [SRV-LIN-03] System=HealthCheck Status=OK CPU=30% RAM=49%
+2026-12-24 09:56:13 INFO [DC-01] EventID=4634 User=a.patel SourceIP=10.10.20.14 Action=Logoff
+2026-12-24 09:57:11 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 09:58:02 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.63 DstIP=142.250.193.46 DstPort=443 Proto=TCP
+2026-12-24 09:58:40 INFO [DC-01] EventID=4624 User=k.singh SourceIP=10.10.20.63 LogonType=2 Status=Success
+2026-12-24 09:59:33 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.51 DstIP=52.113.194.132 DstPort=443 Proto=TCP
+2026-12-24 10:00:57 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.14 DstIP=1.1.1.1 DstPort=443 Proto=TCP
+2026-12-24 10:01:52 INFO [DC-01] EventID=4624 User=m.gupta SourceIP=10.10.20.72 LogonType=2 Status=Success
+2026-12-24 10:03:01 INFO [DNS-01] Query=office365.com Client=10.10.20.51 Response=40.97.128.10
+2026-12-24 10:03:39 INFO [DNS-01] Query=office365.com Client=10.10.20.14 Response=40.97.128.10
+2026-12-24 10:04:21 INFO [DC-01] EventID=4624 User=a.patel SourceIP=10.10.20.14 LogonType=2 Status=Success
+2026-12-24 10:05:04 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=40.97.128.10 DstPort=443 Proto=TCP
+2026-12-24 10:05:11 WARN [WS-HR-09] Process=WINWORD.EXE User=n.kaur SourceIP=10.10.20.19 Action=FileOpen File=Bonus_Structure_2026.docm
+2026-12-24 10:05:34 ALERT [WS-HR-09] User=n.kaur SourceIP=10.10.20.19 ParentImage=WINWORD.EXE Process=powershell.exe -enc SQBFAFgAIAAoAGkAdwByACAAaAB0AHQAcAA6AC8ALwAxADkAMgAuADAALgAyAC4ANAA1AC8AZAByAHYALgBwAHMAMQApAA==
+2026-12-24 10:05:49 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.19 DstIP=192.0.2.45 DstPort=80 Proto=TCP
+2026-12-24 10:06:12 ERROR [WS-HR-09] User=n.kaur SourceIP=10.10.20.19 CodeIntegrity=3033 DriverBlocked=C:\Users\Public\unsigned_drv.sys Signed=False
+2026-12-24 10:06:20 INFO [DC-01] EventID=4624 User=s.mehta SourceIP=10.10.20.51 LogonType=2 Status=Success
+2026-12-24 10:07:22 INFO [DNS-01] Query=google.com Client=10.10.20.72 Response=142.250.193.46
+2026-12-24 10:08:23 INFO [WS-SALES-12] Process=chrome.exe User=k.singh Action=NetworkConnect Dest=1.1.1.1:443
+2026-12-24 10:09:40 INFO [DNS-01] Query=microsoft.com Client=10.10.20.22 Response=20.112.250.133
+2026-12-24 10:10:49 INFO [DC-01] EventID=4634 User=a.patel SourceIP=10.10.20.14 Action=Logoff
+2026-12-24 10:12:09 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 10:13:19 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.63 DstIP=20.112.250.133 DstPort=443 Proto=TCP
+2026-12-24 10:14:08 INFO [DC-01] EventID=4624 User=a.patel SourceIP=10.10.20.14 LogonType=2 Status=Success
+2026-12-24 10:15:00 INFO [WS-MKT-03] Process=code.exe User=m.gupta Action=NetworkConnect Dest=142.250.193.46:443
+2026-12-24 10:15:55 INFO [DC-01] EventID=4634 User=p.verma SourceIP=10.10.20.22 Action=Logoff
+2026-12-24 10:17:07 INFO [DNS-01] Query=office365.com Client=10.10.20.14 Response=40.97.128.10
+2026-12-24 10:17:44 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=142.250.193.46 DstPort=443 Proto=TCP
+2026-12-24 10:18:59 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 10:19:54 INFO [DC-01] EventID=4634 User=a.patel SourceIP=10.10.20.14 Action=Logoff
+2026-12-24 10:20:29 INFO [WS-DEV-02] Process=OUTLOOK.EXE User=p.verma Action=NetworkConnect Dest=20.112.250.133:443
+2026-12-24 10:21:47 INFO [DNS-01] Query=teams.microsoft.com Client=10.10.20.72 Response=52.113.194.132
+2026-12-24 10:22:47 INFO [DNS-01] Query=office365.com Client=10.10.20.51 Response=40.97.128.10
+2026-12-24 10:23:39 INFO [DNS-01] Query=google.com Client=10.10.20.51 Response=142.250.193.46
+2026-12-24 10:24:36 INFO [DC-01] EventID=4634 User=k.singh SourceIP=10.10.20.63 Action=Logoff
+2026-12-24 10:25:40 INFO [WS-MKT-03] Process=AcroRd32.exe User=m.gupta Action=NetworkConnect Dest=40.97.128.10:443
+2026-12-24 10:26:34 INFO [DNS-01] Query=teams.microsoft.com Client=10.10.20.22 Response=52.113.194.132
+2026-12-24 10:27:35 INFO [WS-DEV-02] Process=OUTLOOK.EXE User=p.verma Action=NetworkConnect Dest=142.250.193.46:443
+2026-12-24 10:28:43 INFO [DC-01] EventID=4624 User=k.singh SourceIP=10.10.20.63 LogonType=2 Status=Success
+2026-12-24 10:29:58 INFO [DC-01] EventID=4624 User=p.verma SourceIP=10.10.20.22 LogonType=2 Status=Success
+2026-12-24 10:30:52 INFO [DC-01] System=HealthCheck Status=OK CPU=15% RAM=57%
+2026-12-24 10:32:14 INFO [DC-01] EventID=4624 User=a.patel SourceIP=10.10.20.14 LogonType=2 Status=Success
+2026-12-24 10:33:23 INFO [DC-01] EventID=4634 User=p.verma SourceIP=10.10.20.22 Action=Logoff
+2026-12-24 10:34:35 INFO [SRV-APP-01] System=HealthCheck Status=OK CPU=23% RAM=47%
+2026-12-24 10:35:44 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 10:37:01 INFO [SRV-APP-01] System=HealthCheck Status=OK CPU=13% RAM=39%
+2026-12-24 10:38:22 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.63 DstIP=40.97.128.10 DstPort=443 Proto=TCP
+2026-12-24 10:39:13 INFO [DC-01] EventID=4624 User=s.mehta SourceIP=10.10.20.51 LogonType=2 Status=Success
+2026-12-24 10:40:35 INFO [DC-01] EventID=4634 User=m.gupta SourceIP=10.10.20.72 Action=Logoff
+2026-12-24 10:42:00 INFO [DNS-01] Query=google.com Client=10.10.20.22 Response=142.250.193.46
+2026-12-24 10:42:53 INFO [FW-EDGE-01] Action=Allow SrcIP=10.10.20.72 DstIP=142.250.193.46 DstPort=443 Proto=TCP
+2026-12-24 10:43:36 INFO [DNS-01] Query=teams.microsoft.com Client=10.10.20.63 Response=52.113.194.132
+2026-12-24 10:44:51 INFO [FW-EDGE-01] System=HealthCheck Status=OK CPU=24% RAM=46%
+2026-12-24 10:46:15 INFO [DNS-01] Query=teams.microsoft.com Client=10.10.20.72 Response=52.113.194.132
+2026-12-24 10:47:23 INFO [DNS-01] Query=google.com Client=10.10.20.14 Response=142.250.193.46

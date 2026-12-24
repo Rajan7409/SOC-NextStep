@@ -1,0 +1,750 @@
+{
+  "T1110": {
+    "name": "Brute Force (Windows Logon)",
+    "tactic": "Credential Access",
+    "tactic_slug": "credential-access",
+    "severity": "HIGH",
+    "triggers": [
+      "4625",
+      "t1110",
+      "brute force",
+      "badpassword"
+    ],
+    "summary": "Repeated failed authentication attempts against Windows accounts.",
+    "simple_explanation": "Someone tried to log into a Windows account with the wrong password multiple times. Check immediately if they eventually guessed the right one.",
+    "l1_checklist": [
+      "Check whether the source IP is an internal office PC or an unknown outside IP.",
+      "Count how many failed logins happened in a short time (5+ failures in 1 minute is suspicious).",
+      "Check right away if a successful login (Event ID 4624) happened from the same IP."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Many failed logins from an outside IP or unexpected computer trying admin or multiple usernames.",
+      "false_positive": "An employee mistyping their password 1-2 times, or an old saved password on a phone/laptop."
+    },
+    "decision_guide": {
+      "close_if": "Only 1-3 failed attempts from the employee's normal office PC, no login success after, and the user confirms a typo.",
+      "escalate_if": "High-volume failures from an unknown/external IP, targeting admin accounts, or ANY successful login (4624) right after."
+    },
+    "next_steps": [
+      {
+        "id": "T1078",
+        "name": "Valid Accounts (Did the Login Succeed?)",
+        "tactic_slug": "initial-access",
+        "why": "Check immediately whether the attacker actually broke into the account.",
+        "check_logs": "Windows Security Event ID 4624 (Logon Type 3 Network or 10 Remote Desktop) from the same source IP.",
+        "splunk_query": "index=wineventlog EventCode=4624 src_ip=<SUSPECT_IP> | stats count by Account_Name, Logon_Type, ComputerName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4624 and IpAddress == '<SUSPECT_IP>' | summarize count() by TargetAccount, LogonType, Computer",
+          "IBM QRadar (AQL)": "SELECT username, \"Logon Type\", \"Destination Host Name\", COUNT(*) AS hits FROM events WHERE \"Event ID\" = '4624' AND sourceip = '<SUSPECT_IP>' GROUP BY username, \"Logon Type\", \"Destination Host Name\" LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"4624\" and source.ip: \"<SUSPECT_IP>\"",
+          "Wazuh (Lucene)": "data.win.system.eventID:4624 AND data.win.eventdata.ipAddress:\"<SUSPECT_IP>\""
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624} -MaxEvents 50 | Where-Object {$_.Message -match '<SUSPECT_IP>'}"
+      },
+      {
+        "id": "T1087",
+        "name": "Account Discovery (Looking Around the Network)",
+        "tactic_slug": "discovery",
+        "why": "Right after logging in, attackers run basic commands to see who they are and who the admins are.",
+        "check_logs": "Sysmon Event ID 1 or Security 4688 for net.exe, whoami.exe, or nltest.exe.",
+        "splunk_query": "index=sysmon EventCode=1 (Image=\"*net.exe\" OR Image=\"*whoami.exe\" OR Image=\"*nltest.exe\")",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4688 | where NewProcessName has_any ('net.exe', 'whoami.exe', 'nltest.exe') | project TimeGenerated, Computer, Account, CommandLine",
+          "IBM QRadar (AQL)": "SELECT UTF8(payload) FROM events WHERE \"Event ID\" IN ('4688', '1') AND (\"Process CommandLine\" ILIKE '%whoami%' OR \"Process CommandLine\" ILIKE '%net user%' OR \"Process CommandLine\" ILIKE '%nltest%') LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: (\"1\" or \"4688\") and process.name: (\"net.exe\" or \"whoami.exe\" or \"nltest.exe\")",
+          "Wazuh (Lucene)": "(data.win.system.eventID:1 OR data.win.system.eventID:4688) AND (data.win.eventdata.image:*whoami.exe OR data.win.eventdata.image:*net.exe OR data.win.eventdata.image:*nltest.exe)"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4688} -MaxEvents 100 | Where-Object {$_.Message -match 'net user|whoami|nltest'}"
+      },
+      {
+        "id": "T1547.001",
+        "name": "Registry Run Keys (Staying After Reboot)",
+        "tactic_slug": "persistence",
+        "why": "Attackers add a startup entry so their malware starts again even if the PC reboots.",
+        "check_logs": "Sysmon Event ID 13 targeting CurrentVersion\\Run or RunOnce.",
+        "splunk_query": "index=sysmon EventCode=13 TargetObject=\"*CurrentVersion\\\\Run*\"",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 13 and RenderedDescription has 'CurrentVersion\\\\Run' | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '13' AND UTF8(payload) ILIKE '%CurrentVersion\\\\Run%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"13\" and registry.path: *CurrentVersion\\\\Run*",
+          "Wazuh (Lucene)": "data.win.system.eventID:13 AND data.win.eventdata.targetObject:*CurrentVersion\\\\Run*"
+        },
+        "os_query": "Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'"
+      }
+    ]
+  },
+  "T1059.001": {
+    "name": "PowerShell (Encoded / Hidden Command)",
+    "tactic": "Execution",
+    "tactic_slug": "execution",
+    "severity": "CRITICAL",
+    "triggers": [
+      "powershell.exe -enc",
+      "powershell -enc",
+      "t1059.001",
+      "encodedcommand",
+      "4104",
+      "-enc "
+    ],
+    "summary": "Hidden or scrambled PowerShell command run to download malware or bypass basic detection.",
+    "simple_explanation": "A PowerShell script ran using scrambled (Base64) text to hide what it is doing. Attackers love this trick to quietly download malware.",
+    "l1_checklist": [
+      "Copy the scrambled text after -enc and decode it in CyberChef (From Base64) to see what it actually runs.",
+      "Check what launched PowerShell\u2014if Word or Excel launched it, treat it as a real attack.",
+      "Check for outgoing internet connections or new files created right after this timestamp."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Word/Excel launching hidden PowerShell, or decoded text containing DownloadString, IEX, or unknown web URLs.",
+      "false_positive": "Known IT management tools (like Intune or SCCM) running signed maintenance scripts."
+    },
+    "decision_guide": {
+      "close_if": "You decoded the command, confirmed it is harmless, and IT verifies it came from an approved automation tool.",
+      "escalate_if": "The decoded command downloads a file/URL, runs from Word/Excel, or you cannot confirm who ran it."
+    },
+    "next_steps": [
+      {
+        "id": "T1105",
+        "name": "Ingress Tool Transfer (Downloaded Malware)",
+        "tactic_slug": "command-and-control",
+        "why": "Hidden PowerShell scripts usually download a second malware file into Users\\Public or Temp.",
+        "check_logs": "Sysmon Event ID 3 (Network Connection) from powershell.exe or Event ID 11 (File Creation) in Public/Temp.",
+        "splunk_query": "index=sysmon (EventCode=3 Image=\"*powershell.exe\") OR (EventCode=11 TargetFilename=\"*\\\\Users\\\\Public\\\\*\")",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "DeviceNetworkEvents | where Timestamp > ago(24h) | where InitiatingProcessFileName =~ 'powershell.exe' | project Timestamp, DeviceName, RemoteIP, RemotePort, RemoteUrl",
+          "IBM QRadar (AQL)": "SELECT sourceip, destinationip, destinationport, UTF8(payload) FROM events WHERE \"Event ID\" IN ('3', '11') AND (UTF8(payload) ILIKE '%powershell.exe%' OR UTF8(payload) ILIKE '%Users\\\\Public%') LAST 24 HOURS",
+          "Elastic Security (KQL)": "(event.code: \"3\" and process.name: \"powershell.exe\") or (event.code: \"11\" and file.path: *Users\\\\Public*)",
+          "Wazuh (Lucene)": "(data.win.system.eventID:3 AND data.win.eventdata.image:*powershell.exe) OR (data.win.system.eventID:11 AND data.win.eventdata.targetFilename:*Users\\\\Public*)"
+        },
+        "os_query": "Get-ChildItem -Path C:\\Users\\Public -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 15"
+      },
+      {
+        "id": "T1003.001",
+        "name": "Credential Dumping (Stealing Passwords from Memory)",
+        "tactic_slug": "credential-access",
+        "why": "After running a script, attackers often try to steal Windows passwords stored in lsass.exe.",
+        "check_logs": "Sysmon Event ID 10 (Process Access) targeting lsass.exe.",
+        "splunk_query": "index=sysmon EventCode=10 TargetImage=\"*lsass.exe\" | stats count by SourceImage, GrantedAccess",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 10 and RenderedDescription has 'lsass.exe' | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '10' AND UTF8(payload) ILIKE '%lsass.exe%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"10\" and winlog.event_data.TargetImage: *lsass.exe*",
+          "Wazuh (Lucene)": "data.win.system.eventID:10 AND data.win.eventdata.targetImage:*lsass.exe*"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational';Id=10} -MaxEvents 50 | Where-Object {$_.Message -match 'lsass.exe'}"
+      },
+      {
+        "id": "T1053.005",
+        "name": "Scheduled Task (Auto-Running Later)",
+        "tactic_slug": "persistence",
+        "why": "Attackers schedule a repeating Windows task to re-run their script automatically.",
+        "check_logs": "Windows Security Event ID 4698 (Scheduled task created) or schtasks.exe.",
+        "splunk_query": "index=wineventlog EventCode=4698 | table _time, ComputerName, Account_Name, TaskName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4698 | project TimeGenerated, Computer, Account, EventData",
+          "IBM QRadar (AQL)": "SELECT username, \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '4698' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"4698\" or process.name: \"schtasks.exe\"",
+          "Wazuh (Lucene)": "data.win.system.eventID:4698"
+        },
+        "os_query": "Get-ScheduledTask | Where-Object {$_.TaskPath -notlike '\\Microsoft\\*'}"
+      }
+    ]
+  },
+  "T1547.001": {
+    "name": "Registry Run Keys / Startup Folder",
+    "tactic": "Persistence",
+    "tactic_slug": "persistence",
+    "severity": "HIGH",
+    "triggers": [
+      "currentversion\\run",
+      "t1547.001",
+      "t1547",
+      "run key",
+      "regkey="
+    ],
+    "summary": "A program was added to Windows autostart Registry keys so it runs on every login.",
+    "simple_explanation": "A program added itself to Windows Startup so it runs automatically every time the PC turns on. Legitimate apps do this too\u2014so check the file path carefully.",
+    "l1_checklist": [
+      "Look at the exact folder path of the program added to startup.",
+      "Red flag if the program sits in Users\\Public, Temp, or AppData with a generic name like WinUpdater.exe.",
+      "Check the file hash on VirusTotal before calling it safe."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Unknown .exe sitting in Users\\Public or Temp disguised as an updater.",
+      "false_positive": "Normal apps like Microsoft Teams, OneDrive, or Slack installed inside Program Files."
+    },
+    "decision_guide": {
+      "close_if": "It is a known, digitally signed company app inside Program Files installed during normal use.",
+      "escalate_if": "It points to Users\\Public, Temp, PowerShell, or a script/binary you do not recognize."
+    },
+    "next_steps": [
+      {
+        "id": "T1059.001",
+        "name": "PowerShell Execution at Logon",
+        "tactic_slug": "execution",
+        "why": "Malicious startup entries often launch hidden PowerShell scripts right after login.",
+        "check_logs": "Windows Event ID 4104 (PowerShell Script Block Logging) or Sysmon Event ID 1.",
+        "splunk_query": "index=wineventlog EventCode=4104 | table _time, ComputerName, ScriptBlockText",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 4104 | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '4104' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"4104\" and winlog.channel: *PowerShell*",
+          "Wazuh (Lucene)": "data.win.system.eventID:4104"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-PowerShell/Operational';Id=4104} -MaxEvents 20"
+      },
+      {
+        "id": "T1071.001",
+        "name": "Suspicious Outbound Web Traffic (C2)",
+        "tactic_slug": "command-and-control",
+        "why": "Startup malware usually phones home to an attacker's server over web ports (80/443).",
+        "check_logs": "Sysmon Event ID 3 (Network Connection) to rare external IPs on ports 80, 443, 8080, or 8443.",
+        "splunk_query": "index=sysmon EventCode=3 DestinationPort IN (80,443,8080,8443) | stats count by Image, DestinationIp, DestinationPort",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "DeviceNetworkEvents | where Timestamp > ago(24h) | where RemotePort in (80, 443, 8080, 8443) | summarize count() by InitiatingProcessFileName, RemoteIP, RemotePort",
+          "IBM QRadar (AQL)": "SELECT sourceip, destinationip, destinationport, COUNT(*) AS hits FROM events WHERE destinationport IN (80, 443, 8080, 8443) AND sourceip = '<SUSPECT_IP>' GROUP BY sourceip, destinationip, destinationport LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"3\" and destination.port: (80 or 443 or 8080 or 8443)",
+          "Wazuh (Lucene)": "data.win.system.eventID:3 AND data.win.eventdata.destinationPort:(80 OR 443 OR 8080 OR 8443)"
+        },
+        "os_query": "Get-NetTCPConnection -State Established | Select-Object OwningProcess, RemoteAddress, RemotePort"
+      }
+    ]
+  },
+  "T1569.002": {
+    "name": "Service Execution (New Service / PsExec)",
+    "tactic": "Execution",
+    "tactic_slug": "execution",
+    "severity": "CRITICAL",
+    "triggers": [
+      "7045",
+      "psexesvc",
+      "t1569.002",
+      "psexec",
+      "serviceinstalled="
+    ],
+    "summary": "A new Windows service was installed\u2014frequently used by PsExec for remote attacks.",
+    "simple_explanation": "A brand-new background service was installed on a machine. Attackers use tools like PsExec (PSEXESVC) to jump from one PC to another.",
+    "l1_checklist": [
+      "Check the service name and file path\u2014PSEXESVC or ADMIN$ paths are major red flags.",
+      "Check which user account installed it and if IT has an approved maintenance ticket.",
+      "Trace the source IP to find which machine initiated this remote install."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "PSEXESVC or random-looking service names installed from a finance/HR PC or outside IT hours.",
+      "false_positive": "Planned IT software rollouts, antivirus updates, or confirmed admin troubleshooting."
+    },
+    "decision_guide": {
+      "close_if": "An IT admin confirms they ran an approved software rollout or maintenance tool at that exact time.",
+      "escalate_if": "You see PSEXESVC, ADMIN$, a non-IT workstation as the source, or no approved change ticket."
+    },
+    "next_steps": [
+      {
+        "id": "T1021.002",
+        "name": "Windows Admin Shares (Remote File Copy)",
+        "tactic_slug": "lateral-movement",
+        "why": "Tools like PsExec copy their file onto the target PC using hidden ADMIN$ or IPC$ shares.",
+        "check_logs": "Windows Security Event ID 5140 or 5145 (Network share accessed).",
+        "splunk_query": "index=wineventlog EventCode IN (5140, 5145) ShareName=\"*ADMIN$*\" | stats count by src_ip, Account_Name, RelativeTargetName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID in (5140, 5145) and ShareName has 'ADMIN$' | summarize count() by IpAddress, Account, ShareName, Computer",
+          "IBM QRadar (AQL)": "SELECT sourceip, username, UTF8(payload) FROM events WHERE \"Event ID\" IN ('5140', '5145') AND UTF8(payload) ILIKE '%ADMIN$%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: (\"5140\" or \"5145\") and winlog.event_data.ShareName: *ADMIN$*",
+          "Wazuh (Lucene)": "(data.win.system.eventID:5140 OR data.win.system.eventID:5145) AND data.win.eventdata.shareName:*ADMIN$*"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=5140} -MaxEvents 50 | Where-Object {$_.Message -match 'ADMIN\\$'}"
+      },
+      {
+        "id": "T1003.001",
+        "name": "Credential Dumping (Stealing Passwords)",
+        "tactic_slug": "credential-access",
+        "why": "Once attackers reach a new server via a service, they often dump passwords to move even further.",
+        "check_logs": "Sysmon Event ID 10 targeting lsass.exe.",
+        "splunk_query": "index=sysmon EventCode=10 TargetImage=\"*lsass.exe\" | table _time, ComputerName, SourceImage, GrantedAccess",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 10 and RenderedDescription has 'lsass.exe' | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '10' AND UTF8(payload) ILIKE '%lsass.exe%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"10\" and winlog.event_data.TargetImage: *lsass.exe*",
+          "Wazuh (Lucene)": "data.win.system.eventID:10 AND data.win.eventdata.targetImage:*lsass.exe*"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational';Id=10} -MaxEvents 30 | Where-Object {$_.Message -match 'lsass'}"
+      }
+    ]
+  },
+  "T1003.001": {
+    "name": "Credential Dumping: LSASS Memory",
+    "tactic": "Credential Access",
+    "tactic_slug": "credential-access",
+    "severity": "CRITICAL",
+    "triggers": [
+      "t1003.001",
+      "t1003",
+      "lsass",
+      "mimikatz",
+      "uselogoncredential"
+    ],
+    "summary": "Attempt to extract passwords or login hashes from Windows LSASS memory.",
+    "simple_explanation": "A program tried to read Windows' password vault in memory (lsass.exe). This is one of the highest-priority alerts in any SOC.",
+    "l1_checklist": [
+      "Check WHICH program touched lsass.exe (SourceImage). Anything in Public, Temp, or Users is critical.",
+      "Check the access code\u20140x1010 or 0x1F3FFF usually means memory reading/dumping.",
+      "Do not wait long: if it is not your antivirus/EDR, escalate to L2 immediately to isolate the PC."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Unknown .exe, scripts, procdump, or files in Users\\Public reading lsass.exe.",
+      "false_positive": "Your company's own antivirus/EDR agent or built-in Windows system files (csrss.exe, wininit.exe)."
+    },
+    "decision_guide": {
+      "close_if": "SourceImage is verified to be your company's official antivirus/EDR or core Windows System32 process.",
+      "escalate_if": "ANY unknown program, user-folder file, or hacking tool accessed lsass.exe\u2014escalate immediately."
+    },
+    "next_steps": [
+      {
+        "id": "T1021.001",
+        "name": "Remote Desktop (RDP) Lateral Movement",
+        "tactic_slug": "lateral-movement",
+        "why": "Stolen passwords are used right away to Remote Desktop into servers or Domain Controllers.",
+        "check_logs": "Windows Security Event ID 4624 (Logon Type 10) or Event ID 1149.",
+        "splunk_query": "index=wineventlog (EventCode=4624 Logon_Type=10) OR EventCode=1149 | stats count by src_ip, Account_Name, ComputerName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where (EventID == 4624 and LogonType == 10) or EventID == 1149 | summarize count() by IpAddress, TargetAccount, Computer",
+          "IBM QRadar (AQL)": "SELECT sourceip, username, \"Destination Host Name\", COUNT(*) AS hits FROM events WHERE (\"Event ID\" = '4624' AND \"Logon Type\" = '10') OR \"Event ID\" = '1149' GROUP BY sourceip, username, \"Destination Host Name\" LAST 24 HOURS",
+          "Elastic Security (KQL)": "(event.code: \"4624\" and winlog.event_data.LogonType: \"10\") or event.code: \"1149\"",
+          "Wazuh (Lucene)": "(data.win.system.eventID:4624 AND data.win.eventdata.logonType:10) OR data.win.system.eventID:1149"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624} -MaxEvents 100 | Where-Object {$_.Message -match 'Logon Type:\\s+10'}"
+      },
+      {
+        "id": "T1550.002",
+        "name": "Pass the Hash (Logging In Without Plain Password)",
+        "tactic_slug": "lateral-movement",
+        "why": "Even without knowing the actual password text, attackers can log in using stolen NTLM hashes.",
+        "check_logs": "Windows Security Event ID 4624 (Logon Type 3 with NTLM and KeyLength=0).",
+        "splunk_query": "index=wineventlog EventCode=4624 Logon_Type=3 AuthenticationPackageName=NTLM KeyLength=0",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4624 and LogonType == 3 and AuthenticationPackageName == 'NTLM' and KeyLength == 0 | project TimeGenerated, Computer, TargetAccount, IpAddress",
+          "IBM QRadar (AQL)": "SELECT sourceip, username, \"Destination Host Name\" FROM events WHERE \"Event ID\" = '4624' AND \"Logon Type\" = '3' AND UTF8(payload) ILIKE '%NTLM%' AND UTF8(payload) ILIKE '%KeyLength=0%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"4624\" and winlog.event_data.LogonType: \"3\" and winlog.event_data.AuthenticationPackageName: \"NTLM\" and winlog.event_data.KeyLength: \"0\"",
+          "Wazuh (Lucene)": "data.win.system.eventID:4624 AND data.win.eventdata.logonType:3 AND data.win.eventdata.authenticationPackageName:NTLM"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624} -MaxEvents 100 | Where-Object {$_.Message -match 'NTLM' -and $_.Message -match 'Logon Type:\\s+3'}"
+      }
+    ]
+  },
+  "T1021.001": {
+    "name": "Remote Desktop (RDP) Login",
+    "tactic": "Lateral Movement",
+    "tactic_slug": "lateral-movement",
+    "severity": "HIGH",
+    "triggers": [
+      "t1021.001",
+      "rdp",
+      "3389",
+      "logon type 10",
+      "logontype=10"
+    ],
+    "summary": "Someone connected remotely to a Windows desktop screen (RDP).",
+    "simple_explanation": "Someone logged into a Windows computer's screen remotely. IT staff do this daily, so the key question is WHO logged in and FROM WHERE.",
+    "l1_checklist": [
+      "Check if the source IP is a normal IT admin laptop/VPN or an unexpected PC/external IP.",
+      "Check the username\u2014service accounts (like svc_backup) should almost NEVER use Remote Desktop.",
+      "Look at the next 10 minutes of logs to see what they did after logging in."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Service accounts (svc_*) or outside IPs connecting via RDP to servers or Domain Controllers.",
+      "false_positive": "An IT admin connecting from a known IT jump server during work hours."
+    },
+    "decision_guide": {
+      "close_if": "It is an authorized IT admin connecting from an approved IT/VPN IP during normal work or a scheduled ticket.",
+      "escalate_if": "An external IP, a service account, or an already-suspicious PC connected to a server via RDP."
+    },
+    "next_steps": [
+      {
+        "id": "T1041",
+        "name": "Data Staging (Zipping Files to Steal)",
+        "tactic_slug": "exfiltration",
+        "why": "Attackers on a server via RDP often compress company files into ZIP/7z archives to steal them.",
+        "check_logs": "Sysmon Event ID 1 for 7z.exe, rar.exe, or Compress-Archive.",
+        "splunk_query": "index=sysmon EventCode=1 (Image=\"*7z.exe\" OR Image=\"*rar.exe\" OR CommandLine=\"*Compress-Archive*\")",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4688 | where NewProcessName has_any ('7z.exe', 'rar.exe') or CommandLine has 'Compress-Archive' | project TimeGenerated, Computer, Account, CommandLine",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", username, UTF8(payload) FROM events WHERE \"Event ID\" IN ('1', '4688') AND (UTF8(payload) ILIKE '%7z.exe%' OR UTF8(payload) ILIKE '%rar.exe%' OR UTF8(payload) ILIKE '%Compress-Archive%') LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: (\"1\" or \"4688\") and (process.name: (\"7z.exe\" or \"rar.exe\") or process.command_line: *Compress-Archive*)",
+          "Wazuh (Lucene)": "(data.win.system.eventID:1 OR data.win.system.eventID:4688) AND (data.win.eventdata.image:*7z.exe OR data.win.eventdata.image:*rar.exe OR data.win.eventdata.commandLine:*Compress-Archive*)"
+        },
+        "os_query": "Get-ChildItem -Path C:\\Users,C:\\Temp -Include *.zip,*.7z,*.rar -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 15"
+      },
+      {
+        "id": "T1136.001",
+        "name": "Backdoor Account Created",
+        "tactic_slug": "persistence",
+        "why": "Attackers often create a secret backup admin user so they can get back in later.",
+        "check_logs": "Windows Security Event ID 4720 (Account created) and 4732 (Added to admin group).",
+        "splunk_query": "index=wineventlog EventCode IN (4720, 4732) | table _time, ComputerName, SubjectUserName, TargetUserName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID in (4720, 4732) | project TimeGenerated, Computer, SubjectAccount, TargetAccount, EventID",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", username, UTF8(payload) FROM events WHERE \"Event ID\" IN ('4720', '4732') LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: (\"4720\" or \"4732\")",
+          "Wazuh (Lucene)": "data.win.system.eventID:(4720 OR 4732)"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4720,4732} -MaxEvents 30"
+      }
+    ]
+  },
+  "T1110.001": {
+    "name": "SSH Brute Force (Linux)",
+    "tactic": "Credential Access",
+    "tactic_slug": "credential-access",
+    "severity": "MEDIUM",
+    "triggers": [
+      "failed password for",
+      "sshd",
+      "t1110.001",
+      "ssh brute"
+    ],
+    "summary": "Multiple failed SSH login attempts against a Linux server.",
+    "simple_explanation": "Someone is trying to guess passwords to log into a Linux server over SSH. Internet bots do this constantly\u2014the main check is whether they actually got in.",
+    "l1_checklist": [
+      "Check the source IP on VirusTotal / AbuseIPDB (often automated scanners).",
+      "Search the same IP for 'Accepted password' or 'Accepted publickey' to make sure they failed.",
+      "Check firewall logs to verify if the IP was blocked or dropped."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Failed logins followed by an 'Accepted' login from an unknown external IP.",
+      "false_positive": "Random internet bots failing and getting blocked by firewall, or a developer using an expired SSH key."
+    },
+    "decision_guide": {
+      "close_if": "All attempts failed, no 'Accepted' login exists from that IP, and the firewall dropped/blocked the traffic.",
+      "escalate_if": "There is ANY 'Accepted' SSH login from that IP, or the attack is coming from an internal compromised machine."
+    },
+    "next_steps": [
+      {
+        "id": "T1078.003",
+        "name": "Successful SSH Login Check",
+        "tactic_slug": "initial-access",
+        "why": "Confirm right away whether any SSH login actually succeeded from the attacking IP.",
+        "check_logs": "/var/log/auth.log (Ubuntu/Debian) or /var/log/secure (RHEL) for 'Accepted'.",
+        "splunk_query": "index=linux sourcetype=linux_secure \"Accepted\" src_ip=<SUSPECT_IP> | table _time, host, user, src_ip",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Syslog | where TimeGenerated > ago(24h) | where ProcessName == 'sshd' and SyslogMessage has 'Accepted' and SyslogMessage has '<SUSPECT_IP>' | project TimeGenerated, Computer, SyslogMessage",
+          "IBM QRadar (AQL)": "SELECT sourceip, username, \"Destination Host Name\", UTF8(payload) FROM events WHERE sourceip = '<SUSPECT_IP>' AND UTF8(payload) ILIKE '%Accepted%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "process.name: \"sshd\" and message: *Accepted* and source.ip: \"<SUSPECT_IP>\"",
+          "Wazuh (Lucene)": "rule.groups:sshd AND full_log:*Accepted* AND data.srcip:\"<SUSPECT_IP>\""
+        },
+        "os_query": "sudo grep -E 'Accepted (password|publickey)' /var/log/auth.log /var/log/secure 2>/dev/null | tail -n 20"
+      },
+      {
+        "id": "T1053.003",
+        "name": "Linux Cron Job (Auto-Running Backdoor)",
+        "tactic_slug": "persistence",
+        "why": "If an attacker got into Linux, they often hide a repeating script inside cron jobs.",
+        "check_logs": "/etc/crontab, /etc/cron.d/, and user crontabs.",
+        "splunk_query": "index=linux sourcetype=linux_secure \"CRON\" | stats count by host, user, command",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Syslog | where TimeGenerated > ago(24h) | where ProcessName has 'cron' | project TimeGenerated, Computer, SyslogMessage",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE UTF8(payload) ILIKE '%CRON%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "process.name: \"cron\" or message: *CRON*",
+          "Wazuh (Lucene)": "full_log:*CRON*"
+        },
+        "os_query": "ls -la /etc/cron.* /var/spool/cron/crontabs/ 2>/dev/null"
+      }
+    ]
+  },
+  "T1053.005": {
+    "name": "Scheduled Task Created",
+    "tactic": "Persistence",
+    "tactic_slug": "persistence",
+    "severity": "HIGH",
+    "triggers": [
+      "4698",
+      "t1053.005",
+      "schtasks",
+      "taskcreated"
+    ],
+    "summary": "A new Windows scheduled task was created to run commands automatically.",
+    "simple_explanation": "A timer task was set up on Windows to run a command automatically. Check what program the task runs and who created it.",
+    "l1_checklist": [
+      "Read the command inside the new task\u2014watch out for powershell.exe, cmd.exe, or files in Users\\Public.",
+      "Check who created it and whether it runs as SYSTEM.",
+      "Verify if it belongs to normal software (like Chrome/Edge updates) or an unknown script."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Tasks launching hidden PowerShell, scripts from Temp/Public, or tasks created right after suspicious activity.",
+      "false_positive": "Built-in Windows maintenance, browser auto-updaters, or IT backup jobs."
+    },
+    "decision_guide": {
+      "close_if": "The task belongs to a known Microsoft/browser updater or an IT-verified backup schedule.",
+      "escalate_if": "The task runs PowerShell, cmd, or an unknown file from Temp/Users\\Public."
+    },
+    "next_steps": [
+      {
+        "id": "T1059.001",
+        "name": "PowerShell Script Execution",
+        "tactic_slug": "execution",
+        "why": "Malicious scheduled tasks frequently trigger hidden PowerShell commands.",
+        "check_logs": "Windows Event ID 4104 (PowerShell Script Block Logging).",
+        "splunk_query": "index=wineventlog EventCode=4104 | table _time, ComputerName, ScriptBlockText",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 4104 | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '4104' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"4104\" and winlog.channel: *PowerShell*",
+          "Wazuh (Lucene)": "data.win.system.eventID:4104"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-PowerShell/Operational';Id=4104} -MaxEvents 20"
+      },
+      {
+        "id": "T1071.001",
+        "name": "Repeating Outbound Connections (Beaconing)",
+        "tactic_slug": "command-and-control",
+        "why": "Scheduled tasks often connect out to an attacker server on a repeating schedule.",
+        "check_logs": "Sysmon Event ID 3 for outbound connections on web ports.",
+        "splunk_query": "index=sysmon EventCode=3 DestinationPort IN (80,443,8080) | stats count by Image, DestinationIp",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "DeviceNetworkEvents | where Timestamp > ago(24h) | where RemotePort in (80, 443, 8080) | summarize count() by InitiatingProcessFileName, RemoteIP",
+          "IBM QRadar (AQL)": "SELECT sourceip, destinationip, destinationport, COUNT(*) AS hits FROM events WHERE destinationport IN (80, 443, 8080) GROUP BY sourceip, destinationip, destinationport LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"3\" and destination.port: (80 or 443 or 8080)",
+          "Wazuh (Lucene)": "data.win.system.eventID:3 AND data.win.eventdata.destinationPort:(80 OR 443 OR 8080)"
+        },
+        "os_query": "Get-NetTCPConnection -State Established | Select-Object OwningProcess, RemoteAddress, RemotePort"
+      }
+    ]
+  },
+  "T1136.001": {
+    "name": "New User Account Created",
+    "tactic": "Persistence",
+    "tactic_slug": "persistence",
+    "severity": "CRITICAL",
+    "triggers": [
+      "4720",
+      "t1136.001",
+      "accountcreated",
+      "net user /add"
+    ],
+    "summary": "A new user account was created on a Windows computer or Domain Controller.",
+    "simple_explanation": "A brand-new username was created on a server or Domain Controller. If IT did not create it for a new employee, an attacker may be making a backdoor.",
+    "l1_checklist": [
+      "Check WHO created the account (SubjectUser) and the NEW username (TargetUser).",
+      "Check if Event ID 4732 or 4728 happened next (giving the new user Admin powers).",
+      "Check your ticketing system to see if HR/IT requested this new account."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "Weird names like support_temp, backup2, or admin_test created by a service account or after hours.",
+      "false_positive": "A real new-hire employee account created by an authorized IT admin with a matching HR ticket."
+    },
+    "decision_guide": {
+      "close_if": "IT confirms the account matches an approved new-employee or vendor onboarding ticket.",
+      "escalate_if": "No ticket exists, a service account created it, or the new account was added to Administrators."
+    },
+    "next_steps": [
+      {
+        "id": "T1098",
+        "name": "Admin Group Escalation",
+        "tactic_slug": "persistence",
+        "why": "Check if the new account was immediately given Administrator or Remote Desktop permissions.",
+        "check_logs": "Windows Security Event ID 4732 (Local group) or 4728 (Global group).",
+        "splunk_query": "index=wineventlog EventCode IN (4728, 4732) | table _time, ComputerName, SubjectUserName, TargetUserName, GroupName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID in (4728, 4732) | project TimeGenerated, Computer, SubjectAccount, MemberName, TargetAccount",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", username, UTF8(payload) FROM events WHERE \"Event ID\" IN ('4728', '4732') LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: (\"4728\" or \"4732\")",
+          "Wazuh (Lucene)": "data.win.system.eventID:(4728 OR 4732)"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4728,4732} -MaxEvents 30"
+      },
+      {
+        "id": "T1021.001",
+        "name": "Remote Desktop Login with New Account",
+        "tactic_slug": "lateral-movement",
+        "why": "Attackers quickly test logging in with their brand-new backdoor account.",
+        "check_logs": "Windows Security Event ID 4624 (Logon Type 10) for the new username.",
+        "splunk_query": "index=wineventlog EventCode=4624 Logon_Type=10 | stats count by Account_Name, src_ip, ComputerName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4624 and LogonType == 10 | summarize count() by TargetAccount, IpAddress, Computer",
+          "IBM QRadar (AQL)": "SELECT username, sourceip, \"Destination Host Name\", COUNT(*) AS hits FROM events WHERE \"Event ID\" = '4624' AND \"Logon Type\" = '10' GROUP BY username, sourceip, \"Destination Host Name\" LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"4624\" and winlog.event_data.LogonType: \"10\"",
+          "Wazuh (Lucene)": "data.win.system.eventID:4624 AND data.win.eventdata.logonType:10"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624} -MaxEvents 50 | Where-Object {$_.Message -match 'Logon Type:\\s+10'}"
+      }
+    ]
+  },
+  "T1566.001": {
+    "name": "Phishing: Suspicious Office Macro",
+    "tactic": "Initial Access",
+    "tactic_slug": "initial-access",
+    "severity": "HIGH",
+    "triggers": [
+      "t1566.001",
+      "t1566",
+      ".docm",
+      ".xlsm",
+      "winword.exe",
+      "excel.exe"
+    ],
+    "summary": "A macro-enabled Office file (.docm/.xlsm) was opened\u2014a common way phishing malware enters.",
+    "simple_explanation": "Someone opened a Word or Excel document that can run code (.docm/.xlsm). Normal files are harmless, but if Word/Excel launches PowerShell right after, it is phishing malware.",
+    "l1_checklist": [
+      "Check the filename\u2014names like 'Invoice', 'Urgent', or 'Payment' ending in .docm/.xlsm are classic phishing lures.",
+      "Look immediately after this timestamp to see if Word/Excel launched powershell.exe or cmd.exe.",
+      "Check email logs to see if other employees received the same attachment."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "An emailed .docm/.xlsm file that launches PowerShell, cmd.exe, or drops a file into Users\\Public.",
+      "false_positive": "A regular internal HR/Finance spreadsheet with zero suspicious programs launched after opening."
+    },
+    "decision_guide": {
+      "close_if": "It is a normal internal document (.docx/.xlsx or verified macro sheet) with NO PowerShell/cmd/downloads right after.",
+      "escalate_if": "Word or Excel launched PowerShell/cmd, dropped an .exe file, or came from an external phishing email."
+    },
+    "next_steps": [
+      {
+        "id": "T1059.001",
+        "name": "Office Spawning PowerShell",
+        "tactic_slug": "execution",
+        "why": "Malicious Office macros almost always spawn PowerShell or cmd.exe to download malware.",
+        "check_logs": "Sysmon Event ID 1 where ParentImage is WINWORD.EXE or EXCEL.EXE.",
+        "splunk_query": "index=sysmon EventCode=1 (ParentImage=\"*WINWORD.EXE\" OR ParentImage=\"*EXCEL.EXE\")",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "DeviceProcessEvents | where Timestamp > ago(24h) | where InitiatingProcessFileName in~ ('WINWORD.EXE', 'EXCEL.EXE') | project Timestamp, DeviceName, FileName, ProcessCommandLine",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '1' AND (UTF8(payload) ILIKE '%WINWORD.EXE%' OR UTF8(payload) ILIKE '%EXCEL.EXE%') LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"1\" and process.parent.name: (\"WINWORD.EXE\" or \"EXCEL.EXE\")",
+          "Wazuh (Lucene)": "data.win.system.eventID:1 AND (data.win.eventdata.parentImage:*WINWORD.EXE OR data.win.eventdata.parentImage:*EXCEL.EXE)"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational';Id=1} -MaxEvents 50 | Where-Object {$_.Message -match 'WINWORD|EXCEL'}"
+      },
+      {
+        "id": "T1105",
+        "name": "Dropped Malware File Check",
+        "tactic_slug": "command-and-control",
+        "why": "Check if the macro dropped an .exe, .dll, or .ps1 file into Temp or Users\\Public.",
+        "check_logs": "Sysmon Event ID 11 (File Creation) in Users\\Public or Temp.",
+        "splunk_query": "index=sysmon EventCode=11 (TargetFilename=\"*\\\\Users\\\\Public\\\\*\" OR TargetFilename=\"*\\\\Temp\\\\*\")",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "DeviceFileEvents | where Timestamp > ago(24h) | where FolderPath has_any ('\\\\Users\\\\Public\\\\', '\\\\Temp\\\\') | project Timestamp, DeviceName, FileName, FolderPath, InitiatingProcessFileName",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '11' AND (UTF8(payload) ILIKE '%Users\\\\Public%' OR UTF8(payload) ILIKE '%\\\\Temp\\\\%') LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"11\" and (file.path: *Users\\\\Public* or file.path: *Temp*)",
+          "Wazuh (Lucene)": "data.win.system.eventID:11 AND (data.win.eventdata.targetFilename:*Users\\\\Public* OR data.win.eventdata.targetFilename:*Temp*)"
+        },
+        "os_query": "Get-ChildItem -Path C:\\Users\\Public,C:\\Windows\\Temp -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 15"
+      }
+    ]
+  },
+  "T1562": {
+    "name": "Impair Defenses / Unsigned Driver Blocked",
+    "tactic": "Defense Evasion",
+    "tactic_slug": "defense-evasion",
+    "severity": "HIGH",
+    "triggers": [
+      "3033",
+      "unsigned_drv",
+      "t1562",
+      "driverblocked",
+      "codeintegrity"
+    ],
+    "summary": "Windows blocked an unsigned driver\u2014attackers sometimes use bad drivers to kill antivirus.",
+    "simple_explanation": "Windows blocked an unverified system driver (.sys file) from loading. Attackers use this trick (BYOVD) to disable antivirus or EDR tools.",
+    "l1_checklist": [
+      "Check the exact folder path of the blocked .sys file.",
+      "Real hardware drivers almost NEVER sit inside C:\\Users\\Public or Temp.",
+      "Check if a new service (Event ID 7045) tried to load this driver right before it was blocked."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "An unsigned .sys file sitting in Users\\Public or Temp trying to load.",
+      "false_positive": "An old printer, scanner, or lab hardware driver installed by IT."
+    },
+    "decision_guide": {
+      "close_if": "IT confirms it is a known legacy printer/hardware driver being installed on purpose.",
+      "escalate_if": "The driver sits in Users\\Public or Temp, or the user did not install any hardware."
+    },
+    "next_steps": [
+      {
+        "id": "T1569.002",
+        "name": "Kernel Driver Service Installed",
+        "tactic_slug": "execution",
+        "why": "Drivers must be registered as a Windows service (Event ID 7045) to load.",
+        "check_logs": "Windows System Event ID 7045 for kernel mode driver installs.",
+        "splunk_query": "index=wineventlog EventCode=7045 ServiceType=\"*kernel mode driver*\"",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 7045 and RenderedDescription has 'kernel mode driver' | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '7045' AND UTF8(payload) ILIKE '%kernel mode driver%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"7045\" and winlog.event_data.ServiceType: *kernel*",
+          "Wazuh (Lucene)": "data.win.system.eventID:7045 AND data.win.eventdata.serviceType:*kernel*"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='System';Id=7045} -MaxEvents 20"
+      },
+      {
+        "id": "T1003.001",
+        "name": "Credential Dumping After Defense Evasion",
+        "tactic_slug": "credential-access",
+        "why": "Attackers often try to disable antivirus right before dumping passwords from lsass.exe.",
+        "check_logs": "Sysmon Event ID 10 targeting lsass.exe.",
+        "splunk_query": "index=sysmon EventCode=10 TargetImage=\"*lsass.exe\" | stats count by SourceImage, GrantedAccess",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 10 and RenderedDescription has 'lsass.exe' | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '10' AND UTF8(payload) ILIKE '%lsass.exe%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"10\" and winlog.event_data.TargetImage: *lsass.exe*",
+          "Wazuh (Lucene)": "data.win.system.eventID:10 AND data.win.eventdata.targetImage:*lsass.exe*"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational';Id=10} -MaxEvents 30 | Where-Object {$_.Message -match 'lsass'}"
+      }
+    ]
+  },
+  "T1087": {
+    "name": "Account & Domain Discovery",
+    "tactic": "Discovery",
+    "tactic_slug": "discovery",
+    "severity": "MEDIUM",
+    "triggers": [
+      "t1087",
+      "whoami",
+      "net.exe",
+      "nltest",
+      "user /domain"
+    ],
+    "summary": "Commands run to inspect current user permissions or list company domain accounts.",
+    "simple_explanation": "Someone ran commands like 'whoami' or 'net user /domain' to map out accounts. A single command by IT is normal\u2014a burst of them by a regular user is suspicious.",
+    "l1_checklist": [
+      "Check who ran the command\u2014IT admins and developers run whoami normally; HR/Finance staff usually do not.",
+      "Look for bursts of 2-3 discovery commands (whoami + net user + nltest) within a few minutes.",
+      "Look 5-10 minutes earlier in the logs to see how they first logged in."
+    ],
+    "tp_vs_fp": {
+      "true_positive": "A non-IT employee or service account running multiple recon commands right after a suspicious login.",
+      "false_positive": "An IT admin or software developer checking their own username or group permissions."
+    },
+    "decision_guide": {
+      "close_if": "An IT admin or developer ran a single command during normal work with no other alerts.",
+      "escalate_if": "Multiple discovery commands ran in a row by a non-IT account, or right after a brute-force/phishing alert."
+    },
+    "next_steps": [
+      {
+        "id": "T1003.001",
+        "name": "Credential Dumping (Next Step After Recon)",
+        "tactic_slug": "credential-access",
+        "why": "Once attackers see who the admins are, they try to steal credentials from memory.",
+        "check_logs": "Sysmon Event ID 10 targeting lsass.exe.",
+        "splunk_query": "index=sysmon EventCode=10 TargetImage=\"*lsass.exe\" | stats count by SourceImage, GrantedAccess",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "Event | where TimeGenerated > ago(24h) | where EventID == 10 and RenderedDescription has 'lsass.exe' | project TimeGenerated, Computer, RenderedDescription",
+          "IBM QRadar (AQL)": "SELECT \"Destination Host Name\", UTF8(payload) FROM events WHERE \"Event ID\" = '10' AND UTF8(payload) ILIKE '%lsass.exe%' LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"10\" and winlog.event_data.TargetImage: *lsass.exe*",
+          "Wazuh (Lucene)": "data.win.system.eventID:10 AND data.win.eventdata.targetImage:*lsass.exe*"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational';Id=10} -MaxEvents 30 | Where-Object {$_.Message -match 'lsass'}"
+      },
+      {
+        "id": "T1021.001",
+        "name": "Remote Desktop (Moving to Other Machines)",
+        "tactic_slug": "lateral-movement",
+        "why": "Attackers often pivot over RDP to servers they just discovered.",
+        "check_logs": "Windows Security Event ID 4624 (Logon Type 10).",
+        "splunk_query": "index=wineventlog EventCode=4624 Logon_Type=10 | stats count by src_ip, Account_Name, ComputerName",
+        "siem_queries": {
+          "Microsoft Sentinel (KQL)": "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4624 and LogonType == 10 | summarize count() by TargetAccount, IpAddress, Computer",
+          "IBM QRadar (AQL)": "SELECT username, sourceip, \"Destination Host Name\", COUNT(*) AS hits FROM events WHERE \"Event ID\" = '4624' AND \"Logon Type\" = '10' GROUP BY username, sourceip, \"Destination Host Name\" LAST 24 HOURS",
+          "Elastic Security (KQL)": "event.code: \"4624\" and winlog.event_data.LogonType: \"10\"",
+          "Wazuh (Lucene)": "data.win.system.eventID:4624 AND data.win.eventdata.logonType:10"
+        },
+        "os_query": "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624} -MaxEvents 50 | Where-Object {$_.Message -match 'Logon Type:\\s+10'}"
+      }
+    ]
+  }
+}
