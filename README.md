@@ -2,7 +2,7 @@
 
 **SOC-NextStep** helps L1 SOC analysts and cybersecurity beginners triage Windows and Linux alerts faster, correlate multi-step attacks, check external IP reputation in one click, and copy ready-to-run hunting queries matched to their team's SIEM.
 
-- **Live Demo:** https://soc-nextstep.streamlit.app *(update after deploying if your URL differs)*
+- **Live Demo:** https://soc-nextstep.streamlit.app
 - **Repository:** https://github.com/Rajan7409/SOC-NextStep
 - **Status:** `v1.0.0` (Windows & Linux Endpoints) | **`v2.0` Cloud Log Support (AWS CloudTrail) coming soon**
 
